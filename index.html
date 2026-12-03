@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Samuka - Loja de Variedades</title>
   <style>
     *, *::before, *::after {
@@ -67,6 +74,10 @@
       justify-content: center;
       cursor: pointer;
       transition: background 0.15s ease;
+    }
+
+    .btn-icone[hidden] {
+      display: none;
     }
 
     .btn-icone:hover {
@@ -829,6 +840,19 @@
           </div>
 
           <button type="button"
+                  id="btnInstalarApp"
+                  class="btn-icone"
+                  aria-label="Instalar aplicativo"
+                  title="Instalar aplicativo"
+                  hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v11"></path>
+              <path d="m8 10 4 4 4-4"></path>
+              <path d="M5 17v4h14v-4"></path>
+            </svg>
+          </button>
+
+          <button type="button"
                   id="btnAbrirMeusPedidos"
                   class="btn-icone"
                   aria-label="Meus pedidos"
@@ -1033,7 +1057,7 @@
         <input type="text"
                id="inputBuscaPedidoId"
                inputmode="numeric"
-               placeholder="Buscar nº do pedido (ex.: 15)"
+               placeholder="Buscar nº de um dos seus pedidos"
                style="flex: 1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; outline: none;">
         <button type="submit"
                 style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
@@ -1112,5 +1136,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
+  <script src="./pwa.js"></script>
 </body>
 </html>

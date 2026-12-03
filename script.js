@@ -7,7 +7,6 @@ const CHAVE_PIX_LOJA = "92995074051";
 
 const CHAVE_PRIMEIRA_VEZ_AUTH = "samuka_auth_ja_visitou";
 const CHAVE_CARRINHO = "samuka_carrinho_v1";
-const CHAVE_MEUS_PEDIDOS_IDS = "samuka_meus_pedidos_ids";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -322,6 +321,15 @@ function atualizarCamposCheckoutML() {
 function abrirCheckoutEstiloMercadoLivre() {
   if (carrinho.length === 0) return;
 
+  if (!usuarioAtual) {
+    abrirModalAuth(false);
+    if (authMensagem) {
+      authMensagem.style.color = "#475569";
+      authMensagem.textContent = "Entre na sua conta ou crie uma para finalizar o pedido.";
+    }
+    return;
+  }
+
   fecharCarrinho();
 
   if (mlMensagemPedido) {
@@ -369,36 +377,6 @@ function fecharCheckoutEstiloMercadoLivre() {
 // ==========================================
 // MEUS PEDIDOS (ACOMPANHAMENTO DO CLIENTE)
 // ==========================================
-function salvarIdPedidoLocal(idPedido) {
-  if (idPedido === null || idPedido === undefined) return;
-  const limpo = String(idPedido).trim();
-  if (!/^\d+$/.test(limpo)) return;
-
-  try {
-    const atual = JSON.parse(localStorage.getItem(CHAVE_MEUS_PEDIDOS_IDS) || "[]");
-    const lista = Array.isArray(atual) ? atual.map(String) : [];
-    if (!lista.includes(limpo)) {
-      lista.unshift(limpo);
-      localStorage.setItem(CHAVE_MEUS_PEDIDOS_IDS, JSON.stringify(lista.slice(0, 20)));
-    }
-  } catch {
-    // Falha silenciosa
-  }
-}
-
-function obterIdsPedidosLocais() {
-  try {
-    const atual = JSON.parse(localStorage.getItem(CHAVE_MEUS_PEDIDOS_IDS) || "[]");
-    if (!Array.isArray(atual)) return [];
-    return atual
-      .map((v) => String(v).trim())
-      .filter((v) => /^\d+$/.test(v))
-      .map((v) => Number(v));
-  } catch {
-    return [];
-  }
-}
-
 function renderizarListaMeusPedidos(pedidos, mensagemVazio) {
   if (!listaMeusPedidos) return;
 
@@ -452,29 +430,23 @@ async function abrirMeusPedidos() {
   if (btnLimparBuscaPedidoId) btnLimparBuscaPedidoId.style.display = "none";
   if (!listaMeusPedidos) return;
 
-  listaMeusPedidos.innerHTML = `<p style="text-align: center; color: #64748b; font-size: 13px;">Carregando seus pedidos...</p>`;
-
-  const idsLocais = obterIdsPedidosLocais();
-  let query = supabaseClient
-    .from("pedidos")
-    .select("*")
-    .order("criado_em", { ascending: false });
-
-  if (usuarioAtual && idsLocais.length > 0) {
-    query = query.or(`user_id.eq.${usuarioAtual.id},id.in.(${idsLocais.join(",")})`);
-  } else if (usuarioAtual) {
-    query = query.eq("user_id", usuarioAtual.id);
-  } else if (idsLocais.length > 0) {
-    query = query.in("id", idsLocais);
-  } else {
-    renderizarListaMeusPedidos(
-      [],
-      "Nenhum pedido salvo neste dispositivo. Digite o número do pedido acima para consultar."
-    );
+  if (!usuarioAtual) {
+    fecharMeusPedidos();
+    abrirModalAuth(false);
+    if (authMensagem) {
+      authMensagem.style.color = "#475569";
+      authMensagem.textContent = "Entre na sua conta para consultar seus pedidos.";
+    }
     return;
   }
 
-  const { data, error } = await query;
+  listaMeusPedidos.innerHTML = `<p style="text-align: center; color: #64748b; font-size: 13px;">Carregando seus pedidos...</p>`;
+
+  const { data, error } = await supabaseClient
+    .from("pedidos")
+    .select("*")
+    .eq("user_id", usuarioAtual.id)
+    .order("criado_em", { ascending: false });
 
   if (error) {
     listaMeusPedidos.innerHTML = `<p style="text-align: center; color: #b91c1c; font-size: 13px;">Não foi possível carregar seus pedidos.</p>`;
@@ -486,6 +458,16 @@ async function abrirMeusPedidos() {
 
 async function buscarPedidoPorNumero(numeroDigitado) {
   if (!listaMeusPedidos) return;
+  if (!usuarioAtual) {
+    fecharMeusPedidos();
+    abrirModalAuth(false);
+    if (authMensagem) {
+      authMensagem.style.color = "#475569";
+      authMensagem.textContent = "Entre na sua conta para consultar seus pedidos.";
+    }
+    return;
+  }
+
   const limpo = String(numeroDigitado || "").replace(/\D/g, "");
 
   if (!limpo) {
@@ -499,6 +481,7 @@ async function buscarPedidoPorNumero(numeroDigitado) {
   const { data, error } = await supabaseClient
     .from("pedidos")
     .select("*")
+    .eq("user_id", usuarioAtual.id)
     .eq("id", Number(limpo))
     .limit(1);
 
@@ -508,10 +491,6 @@ async function buscarPedidoPorNumero(numeroDigitado) {
   }
 
   const encontrados = data || [];
-  if (encontrados.length > 0) {
-    salvarIdPedidoLocal(encontrados[0].id);
-  }
-
   renderizarListaMeusPedidos(
     encontrados,
     `Nenhum pedido encontrado com o número #${limpo}.`
@@ -797,6 +776,15 @@ mlCartaoValidade?.addEventListener("input", (e) => {
 formCheckoutML?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (carrinho.length === 0) return;
+  if (!usuarioAtual) {
+    fecharCheckoutEstiloMercadoLivre();
+    abrirModalAuth(false);
+    if (authMensagem) {
+      authMensagem.style.color = "#475569";
+      authMensagem.textContent = "Entre na sua conta ou crie uma para finalizar o pedido.";
+    }
+    return;
+  }
 
   const formaPagamento = mlPagamento?.value || "Pix na hora";
   let detalhePagamento = "";
@@ -841,7 +829,7 @@ formCheckoutML?.addEventListener("submit", async (e) => {
   const previsaoEntrega = calcularPrevisaoEntrega(tipoEntregaEscolhida);
 
   const novoPedido = {
-    user_id: usuarioAtual?.id || null,
+    user_id: usuarioAtual.id,
     cliente_nome: mlNomeCliente?.value.trim() || usuarioAtual?.user_metadata?.nome || "Não informado",
     cliente_email: usuarioAtual?.email || null,
     tipo_entrega: tipoEntregaEscolhida,
@@ -876,10 +864,6 @@ formCheckoutML?.addEventListener("submit", async (e) => {
       mlMensagemPedido.textContent = "Não foi possível registrar o pedido. Tente novamente.";
     }
     return;
-  }
-
-  if (data?.id) {
-    salvarIdPedidoLocal(data.id);
   }
 
   if (mlMensagemPedido) {
