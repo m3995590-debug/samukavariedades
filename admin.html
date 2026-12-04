@@ -240,6 +240,24 @@
       cursor: not-allowed;
     }
 
+    .btn-recuperar-senha {
+      display: block;
+      width: 100%;
+      margin-top: 0.75rem;
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .btn-recuperar-senha:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
     .btn-dark {
       background: var(--dark-btn);
       color: #ffffff;
@@ -514,6 +532,7 @@
           <input type="password" id="adminSenha" placeholder="Digite sua senha" autocomplete="current-password" required>
         </div>
         <button type="submit" id="btnEntrarAdmin" class="btn-primary">Entrar no Painel</button>
+        <button type="button" id="btnRecuperarSenhaAdmin" class="btn-recuperar-senha">Esqueci minha senha</button>
         <p id="msgLoginAdmin" class="msg-feedback" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -790,6 +809,7 @@
     const adminEmail = document.getElementById("adminEmail");
     const adminSenha = document.getElementById("adminSenha");
     const btnEntrarAdmin = document.getElementById("btnEntrarAdmin");
+    const btnRecuperarSenhaAdmin = document.getElementById("btnRecuperarSenhaAdmin");
     const msgLoginAdmin = document.getElementById("msgLoginAdmin");
     const btnSairAdmin = document.getElementById("btnSairAdmin");
     const btnAtualizarTudo = document.getElementById("btnAtualizarTudo");
@@ -1639,6 +1659,44 @@
       telaLoginAdmin?.classList.remove("oculto");
       if (adminEmail) adminEmail.focus();
     }
+
+    btnRecuperarSenhaAdmin?.addEventListener("click", async () => {
+      const email = adminEmail?.value.trim() || "";
+      if (!email) {
+        if (msgLoginAdmin) {
+          msgLoginAdmin.style.color = "#b91c1c";
+          msgLoginAdmin.textContent = "Digite o e-mail da conta de administrador para receber o link.";
+        }
+        adminEmail?.focus();
+        return;
+      }
+
+      if (msgLoginAdmin) {
+        msgLoginAdmin.style.color = "#475569";
+        msgLoginAdmin.textContent = "Enviando link de recuperação...";
+      }
+      btnRecuperarSenhaAdmin.disabled = true;
+
+      try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL("./index.html", window.location.href).toString()
+        });
+        if (error) throw error;
+
+        if (msgLoginAdmin) {
+          msgLoginAdmin.style.color = "#15803d";
+          msgLoginAdmin.textContent = "Se a conta existir, enviaremos um link. Confira seu e-mail e a caixa de spam.";
+        }
+      } catch (error) {
+        console.error("Erro ao solicitar redefinição de senha:", error);
+        if (msgLoginAdmin) {
+          msgLoginAdmin.style.color = "#b91c1c";
+          msgLoginAdmin.textContent = error.message || "Não foi possível enviar o link de recuperação.";
+        }
+      } finally {
+        btnRecuperarSenhaAdmin.disabled = false;
+      }
+    });
 
     formLoginAdmin?.addEventListener("submit", async (e) => {
       e.preventDefault();
