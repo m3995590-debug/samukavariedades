@@ -1679,7 +1679,7 @@
 
       try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-          redirectTo: new URL("./index.html", window.location.href).toString()
+          redirectTo: new URL("./", window.location.href).toString()
         });
         if (error) throw error;
 
