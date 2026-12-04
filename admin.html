@@ -645,10 +645,15 @@
           </div>
         </div>
 
-        <div class="total-box">
-          <span>Total da venda:</span>
+        <div class="total-box" style="display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem;">
+          <span>Total cobrado do cliente:</span>
           <span id="totalVendaFisicaTexto">R$ 0,00</span>
+          <span id="taxaVendaFisicaLabel">Taxa da maquininha (sem taxa):</span>
+          <span id="taxaVendaFisicaTexto">R$ 0,00</span>
+          <strong>Valor líquido recebido:</strong>
+          <strong id="liquidoVendaFisicaTexto">R$ 0,00</strong>
         </div>
+        <p style="color: #64748b; margin-top: -0.65rem;">A taxa é descontada do valor recebido pela loja; o total cobrado do cliente não muda.</p>
 
         <button type="button" id="btnSalvarVendaFisica" class="btn-primary">Registrar venda</button>
         <p id="msgVendaFisica" class="msg-feedback"></p>
@@ -701,11 +706,13 @@
                 <th>Cliente</th>
                 <th>Itens / Detalhes</th>
                 <th>Pagamento</th>
-                <th>Valor</th>
+                <th>Total cobrado</th>
+                <th>Taxa maquininha</th>
+                <th>Líquido recebido</th>
               </tr>
             </thead>
             <tbody id="tabelaResumoBody">
-              <tr><td colspan="6" style="text-align: center; color: #64748b;">Carregando dados...</td></tr>
+              <tr><td colspan="8" style="text-align: center; color: #64748b;">Carregando dados...</td></tr>
             </tbody>
           </table>
         </div>
@@ -835,6 +842,9 @@
     const vendaFisicaPagamento = document.getElementById("vendaFisicaPagamento");
     const vendaFisicaCliente = document.getElementById("vendaFisicaCliente");
     const totalVendaFisicaTexto = document.getElementById("totalVendaFisicaTexto");
+    const taxaVendaFisicaLabel = document.getElementById("taxaVendaFisicaLabel");
+    const taxaVendaFisicaTexto = document.getElementById("taxaVendaFisicaTexto");
+    const liquidoVendaFisicaTexto = document.getElementById("liquidoVendaFisicaTexto");
     const btnSalvarVendaFisica = document.getElementById("btnSalvarVendaFisica");
     const msgVendaFisica = document.getElementById("msgVendaFisica");
 
@@ -875,6 +885,20 @@
     function formatarPreco(valor) {
       const num = Number(valor) || 0;
       return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function calcularTaxaMaquininha(formaPagamento, valorBruto) {
+      const percentual = formaPagamento === "Cartão de Débito"
+        ? 0.02
+        : formaPagamento === "Cartão de Crédito"
+          ? 0.05
+          : 0;
+      const valorTaxa = Math.round(valorBruto * percentual * 100) / 100;
+      return {
+        percentual,
+        valorTaxa,
+        valorLiquido: Math.round((valorBruto - valorTaxa) * 100) / 100
+      };
     }
 
     function escaparHtml(str) {
@@ -1103,17 +1127,25 @@
     function renderizarItensVendaFisica() {
       if (!listaItensVendaFisica || !totalVendaFisicaTexto) return;
 
+      const totalBruto = itensVendaFisica.reduce((acc, item) => acc + item.preco * item.qtd, 0);
+      const resumoTaxa = calcularTaxaMaquininha(vendaFisicaPagamento?.value, totalBruto);
+      totalVendaFisicaTexto.textContent = formatarPreco(totalBruto);
+      if (taxaVendaFisicaLabel) {
+        taxaVendaFisicaLabel.textContent = resumoTaxa.percentual
+          ? `Taxa da maquininha (${resumoTaxa.percentual * 100}%):`
+          : "Taxa da maquininha (sem taxa):";
+      }
+      if (taxaVendaFisicaTexto) taxaVendaFisicaTexto.textContent = formatarPreco(resumoTaxa.valorTaxa);
+      if (liquidoVendaFisicaTexto) liquidoVendaFisicaTexto.textContent = formatarPreco(resumoTaxa.valorLiquido);
+
       if (itensVendaFisica.length === 0) {
         listaItensVendaFisica.innerHTML = `<span class="lista-vazia-texto">Nenhum item adicionado à venda ainda.</span>`;
-        totalVendaFisicaTexto.textContent = "R$ 0,00";
         return;
       }
 
-      let total = 0;
       listaItensVendaFisica.innerHTML = itensVendaFisica
         .map((item, idx) => {
           const subtotal = item.preco * item.qtd;
-          total += subtotal;
           return `
             <div class="item-venda-row">
               <div>
@@ -1138,9 +1170,10 @@
           `;
         })
         .join("");
-
-      totalVendaFisicaTexto.textContent = formatarPreco(total);
     }
+
+    vendaFisicaPagamento?.addEventListener("change", renderizarItensVendaFisica);
+    renderizarItensVendaFisica();
 
     window.removerItemVendaFisica = function (indice) {
       itensVendaFisica.splice(indice, 1);
@@ -1410,7 +1443,8 @@
             : v.cliente_nome || v.cliente || "Cliente balcão",
           detalhes: descItens,
           pagamento: v.forma_pagamento || "-",
-          valor: Number(v.total) || 0
+            valorBruto: Number(v.total) || 0,
+            ...calcularTaxaMaquininha(v.forma_pagamento, Number(v.total) || 0)
         });
       }
 
@@ -1436,7 +1470,9 @@
           cliente: p.cliente_nome || p.cliente || "Cliente Site",
           detalhes: descItens,
           pagamento: p.forma_pagamento || "-",
-          valor: Number(p.total) || 0
+          valorBruto: Number(p.total) || 0,
+          valorTaxa: 0,
+          valorLiquido: Number(p.total) || 0
         });
       }
 
@@ -1458,8 +1494,8 @@
       let totalOnline = 0;
 
       for (const t of transacoes) {
-        if (t.canal === "Física") totalFisicas += t.valor;
-        else totalOnline += t.valor;
+        if (t.canal === "Física") totalFisicas += t.valorLiquido;
+        else totalOnline += t.valorLiquido;
       }
 
       if (kpiFaturamentoTotal) kpiFaturamentoTotal.textContent = formatarPreco(totalFisicas + totalOnline);
@@ -1470,7 +1506,7 @@
       if (!tabelaResumoBody) return;
 
       if (transacoes.length === 0) {
-        tabelaResumoBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;">Nenhuma movimentação neste mês.</td></tr>`;
+        tabelaResumoBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#64748b;">Nenhuma movimentação neste mês.</td></tr>`;
         return;
       }
 
@@ -1482,7 +1518,9 @@
             <td>${escaparHtml(t.cliente)}</td>
             <td>${escaparHtml(t.detalhes)}</td>
             <td>${escaparHtml(t.pagamento)}</td>
-            <td><strong>${formatarPreco(t.valor)}</strong></td>
+            <td>${formatarPreco(t.valorBruto)}</td>
+            <td>${formatarPreco(t.valorTaxa)}</td>
+            <td><strong>${formatarPreco(t.valorLiquido)}</strong></td>
           </tr>
         `)
         .join("");
@@ -1507,7 +1545,7 @@
         return;
       }
 
-      const cabecalho = ["Data", "Canal", "Cliente", "Itens", "Pagamento", "Valor"];
+      const cabecalho = ["Data", "Canal", "Cliente", "Itens", "Pagamento", "Total cobrado", "Taxa maquininha", "Líquido recebido"];
       const linhasCsv = [
         cabecalho.join(";"),
         ...transacoes.map((t) =>
@@ -1517,7 +1555,9 @@
             `"${String(t.cliente).replace(/"/g, '""')}"`,
             `"${String(t.detalhes).replace(/"/g, '""')}"`,
             `"${String(t.pagamento).replace(/"/g, '""')}"`,
-            `"${t.valor.toFixed(2).replace(".", ",")}"`
+            `"${t.valorBruto.toFixed(2).replace(".", ",")}"`,
+            `"${t.valorTaxa.toFixed(2).replace(".", ",")}"`,
+            `"${t.valorLiquido.toFixed(2).replace(".", ",")}"`
           ].join(";")
         )
       ];
