@@ -1,4 +1,4 @@
-const CACHE_NAME = "samuka-app-shell-v2";
+const CACHE_NAME = "samuka-app-shell-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
