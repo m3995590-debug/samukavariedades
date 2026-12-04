@@ -112,29 +112,67 @@
       gap: 6px;
     }
 
-    .usuario-topo {
+    .perfil-topo {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 150px;
+      padding: 3px 9px 3px 4px;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
       color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-      max-width: 110px;
+    }
+
+    .avatar-topo {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .perfil-dados {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .usuario-topo {
+      max-width: 92px;
       overflow: hidden;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    .perfil-dados small {
+      margin-top: 2px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 9px;
+    }
+
     .btn-sair-topo {
-      background: rgba(239, 68, 68, 0.9);
+      background: rgba(15, 23, 42, 0.18);
       color: #ffffff;
-      border: none;
-      padding: 6px 8px;
-      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 7px 9px;
+      border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
 
     .btn-sair-topo:hover {
-      background: #dc2626;
+      background: rgba(15, 23, 42, 0.36);
     }
 
     .filtros {
@@ -435,11 +473,38 @@
       background: #1e40af;
     }
 
-    /* Checkout estilo Mercado Livre + Pagamento na Hora */
+    .auth-intro {
+      margin: 0 24px 18px 0;
+    }
+
+    .auth-intro h2 {
+      margin: 5px 0 6px;
+      color: #0f172a;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .auth-intro p,
+    .checkout-intro p {
+      margin: 0;
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .checkout-eyebrow {
+      color: #2563eb;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
     .checkout-ml-box {
-      max-width: 440px;
-      max-height: 90vh;
+      max-width: 540px;
+      max-height: 92vh;
       overflow-y: auto;
+      padding: 24px;
+      border-radius: 18px;
     }
 
     .ml-bloco {
@@ -486,15 +551,14 @@
 
     .ml-box-pix {
       margin-top: 8px;
-      padding: 10px;
-      border-radius: 6px;
-      background: #ffffff;
-      border: 1px dashed #93c5fd;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 12px;
-      color: #1e293b;
+      gap: 14px;
+      color: #14532d;
     }
 
     .ml-pix-linha {
@@ -502,29 +566,301 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      word-break: break-all;
+      padding: 10px 12px;
+      border: 1px dashed #86efac;
+      border-radius: 9px;
+      background: #ffffff;
+    }
+
+    .pix-chave {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pix-chave span,
+    .pix-total span {
+      color: #64748b;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .pix-chave strong {
+      overflow-wrap: anywhere;
+      color: #0f172a;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+    }
+
+    .pix-total {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pix-total strong {
+      color: #166534;
+      font-size: 20px;
     }
 
     .btn-copiar-pix {
-      background: #1d4ed8;
+      background: #15803d;
       color: #ffffff;
       border: none;
-      border-radius: 5px;
-      padding: 6px 10px;
-      font-size: 11px;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
 
     .btn-copiar-pix:hover {
-      background: #1e40af;
+      background: #166534;
     }
 
-    .ml-grid-2 {
+    .checkout-intro {
+      margin: 0 28px 16px 0;
+    }
+
+    .checkout-intro .modal-titulo {
+      margin: 5px 0 6px;
+      font-size: 22px;
+    }
+
+    .checkout-resumo {
+      margin-bottom: 4px;
+      padding: 13px 15px;
+      border-radius: 12px;
+    }
+
+    .checkout-secao {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      background: #ffffff;
+    }
+
+    .checkout-secao-titulo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .checkout-numero {
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .checkout-secao-titulo h3 {
+      margin: 0;
+      color: #0f172a;
+      font-size: 14px;
+    }
+
+    .checkout-secao-titulo p {
+      margin: 2px 0 0;
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    .previsao-entrega-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    .previsao-icone {
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .previsao-entrega-box p {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.45;
+    }
+
+    .endereco-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
+    }
+
+    .endereco-rua {
+      grid-column: 1 / -1;
+    }
+
+    .grupo-campo label span {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .checkout-seguranca,
+    .pedidos-descricao {
+      margin: -4px 0 0;
+      color: #64748b;
+      font-size: 11px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .pedido-card {
+      padding: 15px;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #ffffff, #f8fafc);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    .pedido-card-topo,
+    .pedido-card-total {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pedido-card-topo > div {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pedido-legenda {
+      color: #64748b;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .pedido-card-topo strong {
+      color: #0f172a;
+      font-size: 13px;
+    }
+
+    .pedido-status {
+      max-width: 52%;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .pedido-status.cancelado {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .pedido-progresso {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin: 18px 0 12px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .pedido-progresso li {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    .pedido-progresso li:not(:last-child)::after {
+      position: absolute;
+      top: 11px;
+      left: calc(50% + 13px);
+      width: calc(100% - 26px);
+      height: 2px;
+      background: #e2e8f0;
+      content: "";
+    }
+
+    .pedido-progresso li.concluida:not(:last-child)::after {
+      background: #22c55e;
+    }
+
+    .pedido-progresso li > span {
+      z-index: 1;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #cbd5e1;
+      border-radius: 50%;
+      background: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .pedido-progresso li.concluida > span,
+    .pedido-progresso li.ativa > span {
+      border-color: #16a34a;
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .pedido-progresso li small {
+      font-size: 9px;
+      line-height: 1.2;
+    }
+
+    .pedido-progresso li.ativa small {
+      color: #166534;
+      font-weight: 800;
+    }
+
+    .pedido-previsao {
+      margin: 0 0 8px;
+      color: #166534;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pedido-endereco,
+    .pedido-itens {
+      margin: 0 0 9px;
+      color: #475569;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .pedido-card-total {
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .pedido-card-total strong {
+      color: #0f172a;
+      font-size: 15px;
     }
 
     .ml-check-label {
@@ -759,6 +1095,24 @@
       cursor: pointer;
     }
 
+    @media (max-width: 480px) {
+      .checkout-ml-box {
+        padding: 18px;
+      }
+
+      .checkout-secao {
+        padding: 12px;
+      }
+
+      .endereco-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .endereco-rua {
+        grid-column: auto;
+      }
+    }
+
     @media (min-width: 640px) {
       header {
         padding: 14px 20px 16px;
@@ -773,9 +1127,12 @@
         height: 34px;
       }
 
+      .perfil-topo {
+        max-width: 205px;
+      }
+
       .usuario-topo {
-        font-size: 13px;
-        max-width: 180px;
+        max-width: 135px;
       }
 
       .filtros {
@@ -937,96 +1294,91 @@
     </div>
   </aside>
 
-  <!-- Modal estilo Mercado Livre: Revisão, Entrega, Previsão e Pagamento na Hora -->
+  <!-- Checkout da loja -->
   <div id="modalCheckoutML" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tituloCheckoutML">
     <div class="modal-box checkout-ml-box">
       <button type="button" id="btnFecharCheckoutML" class="modal-fechar" aria-label="Fechar">&times;</button>
-      <h2 id="tituloCheckoutML" class="modal-titulo">Revisar e pagar na hora</h2>
+      <div class="checkout-intro">
+        <span class="checkout-eyebrow">FINALIZAR PEDIDO</span>
+        <h2 id="tituloCheckoutML" class="modal-titulo">Seu pedido está quase pronto</h2>
+        <p>Confira os itens, escolha como receber e pague com Pix.</p>
+      </div>
 
-      <div class="ml-bloco" style="margin-bottom: 12px;">
-        <div class="ml-bloco-titulo">Produtos no pedido</div>
+      <div class="ml-bloco checkout-resumo">
+        <div class="ml-bloco-titulo">Resumo da compra</div>
         <div id="mlResumoItens" class="ml-resumo-itens"></div>
       </div>
 
       <form id="formCheckoutML" class="form-auth">
-        <div class="ml-bloco">
-          <label class="ml-bloco-titulo" for="mlTipoEntrega">Entrega ou retirada</label>
+        <section class="checkout-secao">
+          <div class="checkout-secao-titulo">
+            <span class="checkout-numero">1</span>
+            <div>
+              <h3>Como você quer receber?</h3>
+              <p>Escolha entrega ou retirada na loja.</p>
+            </div>
+          </div>
           <select id="mlTipoEntrega" class="ml-select">
-            <option value="Retirada na loja (Manaus - AM)">Retirada na loja (Manaus - AM)</option>
             <option value="Entrega local (Manaus - AM)">Entrega local (Manaus - AM)</option>
+            <option value="Retirada na loja (Manaus - AM)">Retirada na loja (Manaus - AM)</option>
           </select>
 
-          <div id="mlPrevisaoEntregaTexto" style="margin-top: 8px; font-size: 12px; font-weight: 600; color: #15803d;">
-            Previsão: Retirada disponível hoje (após confirmação do pagamento)
+          <div class="previsao-entrega-box">
+            <span class="previsao-icone" aria-hidden="true">⌚</span>
+            <p id="mlPrevisaoEntregaTexto">Entrega estimada em até 2 dias úteis após a confirmação do pagamento.</p>
           </div>
 
-          <div id="mlEnderecoGrupo" class="grupo-campo" style="display: none; margin-top: 8px;">
-            <label for="mlEndereco">Endereço de entrega (rua, número, bairro)</label>
-            <input type="text" id="mlEndereco" placeholder="Ex.: Av. Torquato Tapajós, 123 - Flores">
+          <div id="mlEnderecoGrupo" class="endereco-grid" style="display: none;">
+            <div class="grupo-campo endereco-rua">
+              <label for="mlEndereco">Rua e número</label>
+              <input type="text" id="mlEndereco" autocomplete="street-address" placeholder="Ex.: Av. Central, 123">
+            </div>
+            <div class="grupo-campo">
+              <label for="mlEnderecoBairro">Bairro</label>
+              <input type="text" id="mlEnderecoBairro" autocomplete="address-level3" placeholder="Seu bairro">
+            </div>
+            <div class="grupo-campo">
+              <label for="mlEnderecoReferencia">Complemento ou referência <span>(opcional)</span></label>
+              <input type="text" id="mlEnderecoReferencia" placeholder="Casa, bloco, ponto de referência">
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div class="ml-bloco">
-          <label class="ml-bloco-titulo" for="mlPagamento">Forma de pagamento (na hora da compra)</label>
-          <select id="mlPagamento" class="ml-select">
-            <option value="Pix na hora">Pix na hora</option>
-            <option value="Cartão na hora">Cartão na hora</option>
-          </select>
-
-          <!-- Pagamento Pix na hora -->
-          <div id="mlPixGrupo" class="ml-box-pix" style="display: flex;">
+        <section class="checkout-secao checkout-pagamento">
+          <div class="checkout-secao-titulo">
+            <span class="checkout-numero">2</span>
+            <div>
+              <h3>Pagamento via Pix</h3>
+              <p>Transfira o valor exato para a chave da loja.</p>
+            </div>
+          </div>
+          <div id="mlPixGrupo" class="ml-box-pix">
+            <div class="pix-total">
+              <span>Valor do Pix</span>
+              <strong id="mlPixValorTexto">R$ 0,00</strong>
+            </div>
             <div class="ml-pix-linha">
-              <span>Chave Pix: <strong id="mlChavePixTexto">92995074051</strong></span>
+              <div class="pix-chave">
+                <span>CHAVE PIX</span>
+                <strong id="mlChavePixTexto">92995074051</strong>
+              </div>
               <button type="button" id="btnCopiarPix" class="btn-copiar-pix">Copiar Pix</button>
             </div>
             <label class="ml-check-label">
               <input type="checkbox" id="mlConfirmouPix">
-              <span>Confirmo que realizei o pagamento via Pix agora.</span>
+              <span>Já fiz a transferência. A loja vai conferir o pagamento antes de preparar o pedido.</span>
             </label>
           </div>
-
-          <!-- Pagamento Cartão na hora -->
-          <div id="mlCartaoGrupo" class="ml-box-pix" style="display: none;">
-            <div class="grupo-campo">
-              <label for="mlCartaoNome">Nome impresso no cartão</label>
-              <input type="text" id="mlCartaoNome" placeholder="Ex.: JHONES S FERNANDES">
-            </div>
-            <div class="grupo-campo">
-              <label for="mlCartaoNumero">Número do cartão</label>
-              <input type="text" id="mlCartaoNumero" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000">
-            </div>
-            <div class="ml-grid-2">
-              <div class="grupo-campo">
-                <label for="mlCartaoValidade">Validade (MM/AA)</label>
-                <input type="text" id="mlCartaoValidade" maxlength="5" placeholder="12/28">
-              </div>
-              <div class="grupo-campo">
-                <label for="mlCartaoCvv">CVV</label>
-                <input type="password" id="mlCartaoCvv" inputmode="numeric" maxlength="4" placeholder="123">
-              </div>
-            </div>
-            <label class="ml-check-label">
-              <input type="checkbox" id="mlConfirmouCartao">
-              <span>Autorizo o pagamento no cartão agora.</span>
-            </label>
-          </div>
-        </div>
+        </section>
 
         <div class="grupo-campo">
           <label for="mlNomeCliente">Seu nome</label>
-          <input type="text" id="mlNomeCliente" placeholder="Nome para identificação" required>
+          <input type="text" id="mlNomeCliente" autocomplete="name" placeholder="Nome para identificação" required>
         </div>
 
         <div class="grupo-campo">
-          <label for="mlObservacao">Observação (opcional)</label>
+          <label for="mlObservacao">Observação <span>(opcional)</span></label>
           <input type="text" id="mlObservacao" placeholder="Ex.: cor, horário ou ponto de referência">
-        </div>
-
-        <div class="ml-bloco" style="background: #eff6ff; border-color: #bfdbfe;">
-          <div class="ml-bloco-titulo" style="color: #1e40af; margin-bottom: 4px;">Regra de entrega</div>
-          <p style="margin: 0; font-size: 12px; color: #1e3a8a; line-height: 1.4;">
-            A separação e a entrega do pedido só ocorrem <strong>após a confirmação do pagamento</strong>. Você pode acompanhar seu pedido no ícone de pacote no topo da loja.
-          </p>
         </div>
 
         <div class="ml-resumo-financeiro">
@@ -1042,7 +1394,8 @@
 
         <p id="mlMensagemPedido" class="auth-msg"></p>
 
-        <button type="submit" id="btnConfirmarPedido" class="btn-finalizar-compra">Finalizar pagamento e pedido</button>
+        <button type="submit" id="btnConfirmarPedido" class="btn-finalizar-compra">Enviar pedido com Pix</button>
+        <p class="checkout-seguranca">O pedido ficará aguardando a confirmação do pagamento pela loja.</p>
       </form>
     </div>
   </div>
@@ -1052,6 +1405,7 @@
     <div class="modal-box checkout-ml-box">
       <button type="button" id="btnFecharMeusPedidos" class="modal-fechar" aria-label="Fechar">&times;</button>
       <h2 id="tituloMeusPedidos" class="modal-titulo">Meus Pedidos</h2>
+      <p class="pedidos-descricao">Acompanhe o pagamento, a preparação e a previsão de entrega.</p>
 
       <form id="formBuscarPedidoPorId" style="display: flex; gap: 6px; margin-bottom: 12px;">
         <input type="text"
@@ -1080,6 +1434,12 @@
     <div class="modal-box">
       <button type="button" id="btnFecharAuth" class="modal-fechar" aria-label="Fechar">&times;</button>
 
+      <div class="auth-intro">
+        <span class="checkout-eyebrow">SUA CONTA</span>
+        <h2 id="authTitulo">Bem-vindo à Samuka Variedades</h2>
+        <p id="authDescricao">Acesse sua conta ou crie seu cadastro para comprar com facilidade.</p>
+      </div>
+
       <div class="auth-tabs">
         <button type="button" id="tabLogin" class="auth-tab">Login</button>
         <button type="button" id="tabRegistro" class="auth-tab ativa">Registrar</button>
@@ -1101,7 +1461,10 @@
           <input type="password" id="authSenha" placeholder="Mínimo 6 caracteres" minlength="6" required>
         </div>
 
-        <button type="button" id="btnEsqueciSenha" class="btn-link-auth" style="display: none;">Esqueceu sua senha?</button>
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+          <button type="button" id="btnReenviarConfirmacao" class="btn-link-auth" style="display: none;">Reenviar confirmação</button>
+          <button type="button" id="btnEsqueciSenha" class="btn-link-auth" style="display: none;">Esqueceu sua senha?</button>
+        </div>
 
         <p id="authMensagem" class="auth-msg"></p>
 

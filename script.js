@@ -7,6 +7,7 @@ const CHAVE_PIX_LOJA = "92995074051";
 
 const CHAVE_PRIMEIRA_VEZ_AUTH = "samuka_auth_ja_visitou";
 const CHAVE_CARRINHO = "samuka_carrinho_v1";
+const CHAVE_ACAO_APOS_AUTH = "samuka_acao_apos_auth";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -45,19 +46,14 @@ const mlTipoEntrega = document.getElementById("mlTipoEntrega");
 const mlPrevisaoEntregaTexto = document.getElementById("mlPrevisaoEntregaTexto");
 const mlEnderecoGrupo = document.getElementById("mlEnderecoGrupo");
 const mlEndereco = document.getElementById("mlEndereco");
-const mlPagamento = document.getElementById("mlPagamento");
+const mlEnderecoBairro = document.getElementById("mlEnderecoBairro");
+const mlEnderecoReferencia = document.getElementById("mlEnderecoReferencia");
 
 const mlPixGrupo = document.getElementById("mlPixGrupo");
 const mlChavePixTexto = document.getElementById("mlChavePixTexto");
+const mlPixValorTexto = document.getElementById("mlPixValorTexto");
 const btnCopiarPix = document.getElementById("btnCopiarPix");
 const mlConfirmouPix = document.getElementById("mlConfirmouPix");
-
-const mlCartaoGrupo = document.getElementById("mlCartaoGrupo");
-const mlCartaoNome = document.getElementById("mlCartaoNome");
-const mlCartaoNumero = document.getElementById("mlCartaoNumero");
-const mlCartaoValidade = document.getElementById("mlCartaoValidade");
-const mlCartaoCvv = document.getElementById("mlCartaoCvv");
-const mlConfirmouCartao = document.getElementById("mlConfirmouCartao");
 
 const mlNomeCliente = document.getElementById("mlNomeCliente");
 const mlObservacao = document.getElementById("mlObservacao");
@@ -72,12 +68,15 @@ const modalAuth = document.getElementById("modalAuth");
 const btnFecharAuth = document.getElementById("btnFecharAuth");
 const tabLogin = document.getElementById("tabLogin");
 const tabRegistro = document.getElementById("tabRegistro");
+const authTitulo = document.getElementById("authTitulo");
+const authDescricao = document.getElementById("authDescricao");
 const campoNomeGrupo = document.getElementById("campoNomeGrupo");
 const formAuth = document.getElementById("formAuth");
 const authNome = document.getElementById("authNome");
 const authEmail = document.getElementById("authEmail");
 const authSenha = document.getElementById("authSenha");
 const btnEsqueciSenha = document.getElementById("btnEsqueciSenha");
+const btnReenviarConfirmacao = document.getElementById("btnReenviarConfirmacao");
 const authMensagem = document.getElementById("authMensagem");
 const btnSubmitAuth = document.getElementById("btnSubmitAuth");
 
@@ -97,6 +96,7 @@ let produtosCache = [];
 let carrinho = carregarCarrinhoSalvo();
 let usuarioAtual = null;
 let modoRegistro = false;
+let acaoAposAuthPendente = null;
 
 if (mlChavePixTexto) {
   mlChavePixTexto.textContent = CHAVE_PIX_LOJA;
@@ -133,21 +133,10 @@ function obterStatusEstoque(qtd) {
 }
 
 function calcularPrevisaoEntrega(tipoEntrega) {
-  const hoje = new Date();
   if (String(tipoEntrega || "").startsWith("Entrega")) {
-    let diasAdicionados = 0;
-    const dataPrevista = new Date(hoje);
-    while (diasAdicionados < 2) {
-      dataPrevista.setDate(dataPrevista.getDate() + 1);
-      const diaSemana = dataPrevista.getDay();
-      if (diaSemana !== 0 && diaSemana !== 6) {
-        diasAdicionados++;
-      }
-    }
-    const dataFormatada = dataPrevista.toLocaleDateString("pt-BR");
-    return `Entrega prevista até ${dataFormatada}`;
+    return "Entrega estimada em até 2 dias úteis após a confirmação do pagamento.";
   }
-  return "Retirada disponível hoje (após confirmação do pagamento)";
+  return "Retirada disponível após a confirmação do pagamento.";
 }
 
 // ==========================================
@@ -304,28 +293,25 @@ function atualizarCamposCheckoutML() {
   const tipo = mlTipoEntrega?.value || "Retirada na loja (Manaus - AM)";
   const ehEntrega = tipo.startsWith("Entrega");
 
-  if (mlEnderecoGrupo) mlEnderecoGrupo.style.display = ehEntrega ? "flex" : "none";
+  if (mlEnderecoGrupo) mlEnderecoGrupo.style.display = ehEntrega ? "grid" : "none";
   if (mlEndereco) mlEndereco.required = Boolean(ehEntrega);
+  if (mlEnderecoBairro) mlEnderecoBairro.required = Boolean(ehEntrega);
   if (mlPrevisaoEntregaTexto) {
-    mlPrevisaoEntregaTexto.textContent = `Previsão: ${calcularPrevisaoEntrega(tipo)}`;
+    mlPrevisaoEntregaTexto.textContent = calcularPrevisaoEntrega(tipo);
   }
-
-  const metodo = mlPagamento?.value || "Pix na hora";
-  const ehPix = metodo === "Pix na hora";
-  const ehCartao = metodo === "Cartão na hora";
-
-  if (mlPixGrupo) mlPixGrupo.style.display = ehPix ? "flex" : "none";
-  if (mlCartaoGrupo) mlCartaoGrupo.style.display = ehCartao ? "flex" : "none";
+  if (mlPixValorTexto) mlPixValorTexto.textContent = mlTotalValor?.textContent || formatarPreco(0);
 }
 
 function abrirCheckoutEstiloMercadoLivre() {
   if (carrinho.length === 0) return;
 
   if (!usuarioAtual) {
-    abrirModalAuth(false);
+    fecharCarrinho();
+    definirAcaoAposAuth("checkout");
+    abrirModalAuth(true);
     if (authMensagem) {
       authMensagem.style.color = "#475569";
-      authMensagem.textContent = "Entre na sua conta ou crie uma para finalizar o pedido.";
+      authMensagem.textContent = "Entre ou crie sua conta. Depois, você continuará seu pedido.";
     }
     return;
   }
@@ -385,53 +371,85 @@ function renderizarListaMeusPedidos(pedidos, mensagemVazio) {
     return;
   }
 
-  const rotulos = {
-    aguardando_pagamento: "Aguardando pagamento",
-    pago: "Pago",
-    separando: "Separando pedido",
-    entregue: "Entregue",
-    cancelado: "Cancelado"
-  };
-
   listaMeusPedidos.innerHTML = pedidos
     .map((p) => {
       const itens = Array.isArray(p.itens) ? p.itens : [];
       const itensResumo = itens
         .map((i) => `${Number(i.qtd) || 1}x ${escaparHtml(i.nome)}`)
         .join(", ");
-      const dataCompra = p.criado_em
-        ? new Date(p.criado_em).toLocaleDateString("pt-BR")
+      const dataCompra = (p.criado_em || p.created_at)
+        ? new Date(p.criado_em || p.created_at).toLocaleDateString("pt-BR")
         : "";
       const previsaoTexto = escaparHtml(
         p.previsao_entrega || calcularPrevisaoEntrega(p.tipo_entrega || "")
       );
-      const statusLabel = escaparHtml(rotulos[p.status] || p.status || "Pago");
+      const statusNormalizado = String(p.status || "aguardando_pagamento").toLowerCase();
+      const statusCancelado = ["cancelado", "cancelada"].includes(statusNormalizado);
+      const etapaAtual = statusCancelado
+        ? -1
+        : statusNormalizado === "entregue" || statusNormalizado === "concluído"
+          ? 3
+          : statusNormalizado === "em entrega"
+            ? 2
+            : statusNormalizado === "separando" || statusNormalizado === "em preparo" || statusNormalizado === "pago"
+              ? 1
+              : 0;
+      const rotulos = {
+        aguardando_pagamento: "Aguardando confirmação do Pix",
+        pendente: "Aguardando confirmação do Pix",
+        pago: "Pagamento confirmado",
+        separando: "Pedido em separação",
+        "em preparo": "Pedido em separação",
+        entregue: "Pedido entregue",
+        "concluído": "Pedido concluído",
+        cancelado: "Pedido cancelado",
+        "cancelada": "Pedido cancelado"
+      };
+      const statusLabel = escaparHtml(rotulos[statusNormalizado] || p.status || "Aguardando pagamento");
+      const etapas = ["Pagamento", "Preparação", "Em entrega", "Entregue"];
+      const progresso = statusCancelado
+        ? ""
+        : `<ol class="pedido-progresso" aria-label="Etapas do pedido">
+            ${etapas.map((etapa, indice) => `
+              <li class="${indice < etapaAtual ? "concluida" : indice === etapaAtual ? "ativa" : ""}">
+                <span>${indice + 1}</span><small>${etapa}</small>
+              </li>
+            `).join("")}
+          </ol>`;
+      const endereco = p.endereco
+        ? `<p class="pedido-endereco"><strong>Entrega:</strong> ${escaparHtml(p.endereco)}</p>`
+        : "";
 
       return `
-        <div class="ml-bloco">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <strong style="font-size: 13px; color: #0f172a;">Pedido #${escaparHtml(p.id)} (${escaparHtml(dataCompra)})</strong>
-            <span style="font-size: 11px; font-weight: 700; color: #1d4ed8;">${statusLabel}</span>
+        <article class="pedido-card">
+          <div class="pedido-card-topo">
+            <div>
+              <span class="pedido-legenda">PEDIDO #${escaparHtml(p.id)}</span>
+              <strong>${escaparHtml(dataCompra)}</strong>
+            </div>
+            <span class="pedido-status ${statusCancelado ? "cancelado" : ""}">${statusLabel}</span>
           </div>
-          <div style="font-size: 12px; color: #15803d; font-weight: 600; margin-bottom: 4px;">
-            ${previsaoTexto}
+          ${progresso}
+          <p class="pedido-previsao">${previsaoTexto}</p>
+          ${endereco}
+          <div class="pedido-itens">${itensResumo || "Itens do pedido"}</div>
+          <div class="pedido-card-total">
+            <span>Total do pedido</span>
+            <strong>${formatarPreco(p.total)}</strong>
           </div>
-          <div style="font-size: 12px; color: #334155; margin-bottom: 4px;">${itensResumo}</div>
-          <div style="font-size: 13px; font-weight: 800; color: #0f172a;">Total: ${formatarPreco(p.total)}</div>
-        </div>
+        </article>
       `;
     })
     .join("");
 }
 
 async function abrirMeusPedidos() {
-  modalMeusPedidos?.classList.add("aberto");
   if (inputBuscaPedidoId) inputBuscaPedidoId.value = "";
   if (btnLimparBuscaPedidoId) btnLimparBuscaPedidoId.style.display = "none";
   if (!listaMeusPedidos) return;
 
   if (!usuarioAtual) {
-    fecharMeusPedidos();
+    definirAcaoAposAuth("pedidos");
     abrirModalAuth(false);
     if (authMensagem) {
       authMensagem.style.color = "#475569";
@@ -440,13 +458,14 @@ async function abrirMeusPedidos() {
     return;
   }
 
+  modalMeusPedidos?.classList.add("aberto");
   listaMeusPedidos.innerHTML = `<p style="text-align: center; color: #64748b; font-size: 13px;">Carregando seus pedidos...</p>`;
 
   const { data, error } = await supabaseClient
     .from("pedidos")
     .select("*")
     .eq("user_id", usuarioAtual.id)
-    .order("criado_em", { ascending: false });
+    .order("created_at", { ascending: false });
 
   if (error) {
     listaMeusPedidos.innerHTML = `<p style="text-align: center; color: #b91c1c; font-size: 13px;">Não foi possível carregar seus pedidos.</p>`;
@@ -638,6 +657,7 @@ function alternarModoAuth(registrar) {
     if (campoNomeGrupo) campoNomeGrupo.style.display = "flex";
     if (authNome) authNome.required = true;
     if (btnEsqueciSenha) btnEsqueciSenha.style.display = "none";
+    if (btnReenviarConfirmacao) btnReenviarConfirmacao.style.display = "none";
     if (btnSubmitAuth) btnSubmitAuth.textContent = "Criar Conta";
   } else {
     tabLogin?.classList.add("ativa");
@@ -645,12 +665,68 @@ function alternarModoAuth(registrar) {
     if (campoNomeGrupo) campoNomeGrupo.style.display = "none";
     if (authNome) authNome.required = false;
     if (btnEsqueciSenha) btnEsqueciSenha.style.display = "inline-block";
+    if (btnReenviarConfirmacao) btnReenviarConfirmacao.style.display = "none";
     if (btnSubmitAuth) btnSubmitAuth.textContent = "Entrar";
   }
 }
 
+function definirAcaoAposAuth(acao) {
+  acaoAposAuthPendente = acao;
+  try {
+    sessionStorage.setItem(CHAVE_ACAO_APOS_AUTH, acao);
+  } catch {
+    acaoAposAuthPendente = acao;
+  }
+}
+
+function limparAcaoAposAuth() {
+  acaoAposAuthPendente = null;
+  try {
+    sessionStorage.removeItem(CHAVE_ACAO_APOS_AUTH);
+  } catch {
+    acaoAposAuthPendente = null;
+  }
+}
+
+function obterAcaoAposAuth() {
+  try {
+    return sessionStorage.getItem(CHAVE_ACAO_APOS_AUTH) || acaoAposAuthPendente;
+  } catch {
+    return acaoAposAuthPendente;
+  }
+}
+
+function retomarAcaoAposAuth(user) {
+  if (!user) return;
+
+  const acao = obterAcaoAposAuth();
+  if (!acao) return;
+  limparAcaoAposAuth();
+
+  setTimeout(() => {
+    fecharModalAuth();
+    if (acao === "checkout") abrirCheckoutEstiloMercadoLivre();
+    if (acao === "pedidos") abrirMeusPedidos();
+  }, 0);
+}
+
 function abrirModalAuth(forcarRegistro = false) {
   const iniciarNoRegistro = forcarRegistro || ehPrimeiraVezNoSite();
+  const acao = obterAcaoAposAuth();
+  if (authTitulo) {
+    authTitulo.textContent = acao === "checkout"
+      ? "Entre para continuar sua compra"
+      : acao === "pedidos"
+        ? "Acesse seus pedidos"
+        : "Bem-vindo à Samuka Variedades";
+  }
+  if (authDescricao) {
+    authDescricao.textContent = acao === "checkout"
+      ? "Entre na sua conta ou crie uma para seguir para a entrega e o pagamento."
+      : acao === "pedidos"
+        ? "Entre na sua conta para acompanhar suas compras."
+        : "Acesse sua conta ou crie seu cadastro para comprar com facilidade.";
+  }
   marcarQueJaVisitou();
   alternarModoAuth(iniciarNoRegistro);
   modalAuth?.classList.add("aberto");
@@ -679,14 +755,23 @@ function atualizarHeaderUsuario(user) {
 
   if (user) {
     marcarQueJaVisitou();
-    const nomeExibicao = user.user_metadata?.nome || user.email || "Conta";
+    const nomeExibicao = user.user_metadata?.nome || user.email?.split("@")[0] || "Cliente";
     const nomeSeguro = escaparHtml(nomeExibicao);
+    const inicial = escaparHtml(nomeExibicao.trim().charAt(0).toLocaleUpperCase("pt-BR") || "C");
+    const emailSeguro = escaparHtml(user.email || "");
     areaAuth.innerHTML = `
-      <span class="usuario-topo" title="${nomeSeguro}">${nomeSeguro}</span>
-      <button type="button" id="btnSairAuth" class="btn-sair-topo">Sair</button>
+      <div class="perfil-topo" title="${emailSeguro}">
+        <span class="avatar-topo" aria-hidden="true">${inicial}</span>
+        <span class="perfil-dados">
+          <strong class="usuario-topo">${nomeSeguro}</strong>
+          <small>Minha conta</small>
+        </span>
+      </div>
+      <button type="button" id="btnSairAuth" class="btn-sair-topo" aria-label="Sair da conta">Sair</button>
     `;
     document.getElementById("btnSairAuth")?.addEventListener("click", async () => {
-      await supabaseClient.auth.signOut();
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) console.error("Erro ao sair da conta:", error);
     });
   } else {
     areaAuth.innerHTML = `
@@ -745,7 +830,6 @@ carrinhoItens?.addEventListener("click", (e) => {
 });
 
 mlTipoEntrega?.addEventListener("change", atualizarCamposCheckoutML);
-mlPagamento?.addEventListener("change", atualizarCamposCheckoutML);
 btnFecharCheckoutML?.addEventListener("click", fecharCheckoutEstiloMercadoLivre);
 modalCheckoutML?.addEventListener("click", (e) => {
   if (e.target === modalCheckoutML) fecharCheckoutEstiloMercadoLivre();
@@ -763,16 +847,6 @@ btnCopiarPix?.addEventListener("click", async () => {
   }
 });
 
-mlCartaoNumero?.addEventListener("input", (e) => {
-  const digits = e.target.value.replace(/\D/g, "").slice(0, 16);
-  e.target.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
-});
-
-mlCartaoValidade?.addEventListener("input", (e) => {
-  const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
-  e.target.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-});
-
 formCheckoutML?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (carrinho.length === 0) return;
@@ -786,38 +860,18 @@ formCheckoutML?.addEventListener("submit", async (e) => {
     return;
   }
 
-  const formaPagamento = mlPagamento?.value || "Pix na hora";
-  let detalhePagamento = "";
-
-  if (formaPagamento === "Pix na hora") {
-    if (!mlConfirmouPix?.checked) {
-      if (mlMensagemPedido) {
-        mlMensagemPedido.style.color = "#b91c1c";
-        mlMensagemPedido.textContent = "Marque a confirmação de que realizou o pagamento Pix agora.";
-      }
-      return;
+  if (!mlConfirmouPix?.checked) {
+    if (mlMensagemPedido) {
+      mlMensagemPedido.style.color = "#b91c1c";
+      mlMensagemPedido.textContent = "Faça o Pix para a chave acima e confirme para enviar o pedido.";
     }
-    detalhePagamento = `Pix na hora (Chave: ${CHAVE_PIX_LOJA})`;
-  } else if (formaPagamento === "Cartão na hora") {
-    const numLimpo = (mlCartaoNumero?.value || "").replace(/\D/g, "");
-    const titular = (mlCartaoNome?.value || "").trim();
-    const validade = (mlCartaoValidade?.value || "").trim();
-    const cvv = (mlCartaoCvv?.value || "").trim();
-
-    if (!titular || numLimpo.length < 13 || validade.length < 4 || cvv.length < 3 || !mlConfirmouCartao?.checked) {
-      if (mlMensagemPedido) {
-        mlMensagemPedido.style.color = "#b91c1c";
-        mlMensagemPedido.textContent = "Preencha os dados do cartão e marque a autorização de pagamento na hora.";
-      }
-      return;
-    }
-    detalhePagamento = `Cartão final ${numLimpo.slice(-4)} (${titular})`;
+    return;
   }
 
   if (btnConfirmarPedido) btnConfirmarPedido.disabled = true;
   if (mlMensagemPedido) {
     mlMensagemPedido.style.color = "#475569";
-    mlMensagemPedido.textContent = "Processando pagamento e registrando pedido...";
+    mlMensagemPedido.textContent = "Registrando seu pedido...";
   }
 
   const totalValor = carrinho.reduce(
@@ -827,16 +881,25 @@ formCheckoutML?.addEventListener("submit", async (e) => {
 
   const tipoEntregaEscolhida = mlTipoEntrega?.value || "Retirada na loja (Manaus - AM)";
   const previsaoEntrega = calcularPrevisaoEntrega(tipoEntregaEscolhida);
+  const enderecoCompleto = tipoEntregaEscolhida.startsWith("Entrega")
+    ? [
+        mlEndereco?.value.trim(),
+        mlEnderecoBairro?.value.trim(),
+        mlEnderecoReferencia?.value.trim()
+          ? `Referência: ${mlEnderecoReferencia.value.trim()}`
+          : ""
+      ].filter(Boolean).join(" - ")
+    : null;
 
   const novoPedido = {
     user_id: usuarioAtual.id,
     cliente_nome: mlNomeCliente?.value.trim() || usuarioAtual?.user_metadata?.nome || "Não informado",
     cliente_email: usuarioAtual?.email || null,
     tipo_entrega: tipoEntregaEscolhida,
-    endereco: tipoEntregaEscolhida.startsWith("Entrega") ? (mlEndereco?.value.trim() || null) : null,
-    forma_pagamento: formaPagamento,
-    pago_na_hora: true,
-    detalhe_pagamento: detalhePagamento,
+    endereco: enderecoCompleto,
+    forma_pagamento: "Pix",
+    pago_na_hora: false,
+    detalhe_pagamento: `Pix enviado pelo cliente; aguardando confirmação da loja (chave ${CHAVE_PIX_LOJA})`,
     previsao_entrega: previsaoEntrega,
     troco: null,
     observacao: mlObservacao?.value.trim() || null,
@@ -847,7 +910,7 @@ formCheckoutML?.addEventListener("submit", async (e) => {
       qtd: Number(item.qtd) || 0
     })),
     total: Number(totalValor.toFixed(2)),
-    status: "pago"
+    status: "aguardando_pagamento"
   };
 
   const { data, error } = await supabaseClient
@@ -868,13 +931,13 @@ formCheckoutML?.addEventListener("submit", async (e) => {
 
   if (mlMensagemPedido) {
     mlMensagemPedido.style.color = "#15803d";
-    mlMensagemPedido.textContent = `Pedido #${data?.id || ""} confirmado! ${previsaoEntrega}.`;
+    mlMensagemPedido.textContent = `Pedido #${data?.id || ""} recebido. A loja confirmará o pagamento. ${previsaoEntrega}`;
   }
 
   limparCarrinho();
   formCheckoutML.reset();
   if (mlConfirmouPix) mlConfirmouPix.checked = false;
-  if (mlConfirmouCartao) mlConfirmouCartao.checked = false;
+  if (mlTipoEntrega) mlTipoEntrega.value = "Entrega local (Manaus - AM)";
   atualizarCamposCheckoutML();
 
   setTimeout(() => {
@@ -885,9 +948,15 @@ formCheckoutML?.addEventListener("submit", async (e) => {
 
 tabLogin?.addEventListener("click", () => alternarModoAuth(false));
 tabRegistro?.addEventListener("click", () => alternarModoAuth(true));
-btnFecharAuth?.addEventListener("click", fecharModalAuth);
+btnFecharAuth?.addEventListener("click", () => {
+  limparAcaoAposAuth();
+  fecharModalAuth();
+});
 modalAuth?.addEventListener("click", (e) => {
-  if (e.target === modalAuth) fecharModalAuth();
+  if (e.target === modalAuth) {
+    limparAcaoAposAuth();
+    fecharModalAuth();
+  }
 });
 
 btnEsqueciSenha?.addEventListener("click", async () => {
@@ -921,6 +990,41 @@ btnEsqueciSenha?.addEventListener("click", async () => {
   authMensagem.textContent = "Link enviado! Verifique sua caixa de entrada e spam.";
 });
 
+btnReenviarConfirmacao?.addEventListener("click", async () => {
+  if (!authEmail || !authMensagem || !btnReenviarConfirmacao) return;
+
+  const email = authEmail.value.trim();
+  if (!email) {
+    authMensagem.style.color = "#b91c1c";
+    authMensagem.textContent = "Digite seu e-mail acima antes de reenviar a confirmação.";
+    authEmail.focus();
+    return;
+  }
+
+  authMensagem.style.color = "#475569";
+  authMensagem.textContent = "Reenviando confirmação...";
+  btnReenviarConfirmacao.disabled = true;
+
+  const { error } = await supabaseClient.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
+  });
+
+  btnReenviarConfirmacao.disabled = false;
+
+  if (error) {
+    authMensagem.style.color = "#b91c1c";
+    authMensagem.textContent = error.message || "Não foi possível reenviar o e-mail.";
+    return;
+  }
+
+  authMensagem.style.color = "#15803d";
+  authMensagem.textContent = "E-mail reenviado! Confira a caixa de entrada e o spam.";
+});
+
 formAuth?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!authEmail || !authSenha || !authMensagem || !btnSubmitAuth) return;
@@ -937,7 +1041,10 @@ formAuth?.addEventListener("submit", async (e) => {
     const { data, error } = await supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { nome } }
+      options: {
+        data: { nome },
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
     });
 
     btnSubmitAuth.disabled = false;
@@ -955,7 +1062,7 @@ formAuth?.addEventListener("submit", async (e) => {
       setTimeout(fecharModalAuth, 700);
     } else {
       authMensagem.textContent = "Conta criada! Confira seu e-mail para confirmar.";
-      formAuth.reset();
+      if (btnReenviarConfirmacao) btnReenviarConfirmacao.style.display = "inline-block";
     }
   } else {
     const { error } = await supabaseClient.auth.signInWithPassword({
@@ -1023,11 +1130,15 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   atualizarHeaderUsuario(session?.user || null);
   if (event === "PASSWORD_RECOVERY") {
     abrirModalNovaSenha();
+    return;
   }
+  retomarAcaoAposAuth(session?.user || null);
 });
 
 supabaseClient.auth.getSession().then(({ data }) => {
-  atualizarHeaderUsuario(data?.session?.user || null);
+  const user = data?.session?.user || null;
+  atualizarHeaderUsuario(user);
+  retomarAcaoAposAuth(user);
 });
 
 campoBusca?.addEventListener("input", renderizarProdutos);

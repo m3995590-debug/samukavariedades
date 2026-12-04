@@ -562,14 +562,16 @@
         <div class="secao-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
           <div>
             <h2>Pedidos Online (Site)</h2>
-            <p>Gerencie os pedidos enviados pelo catálogo virtual (tabela <strong>pedidos</strong>).</p>
+            <p>Confira o Pix no banco antes de marcar como pago e acompanhe a entrega.</p>
           </div>
           <select id="filtroStatusPedido" style="width: auto; min-width: 180px;">
             <option value="todos">Todos os status</option>
-            <option value="Pendente">Pendente</option>
-            <option value="Em preparo">Em preparo</option>
-            <option value="Concluído">Concluído</option>
-            <option value="Cancelado">Cancelado</option>
+            <option value="aguardando_pagamento">Aguardando Pix</option>
+            <option value="pago">Pagamento confirmado</option>
+            <option value="separando">Em preparação</option>
+            <option value="em entrega">Em entrega</option>
+            <option value="entregue">Entregue</option>
+            <option value="cancelado">Cancelado</option>
           </select>
         </div>
 
@@ -1268,13 +1270,38 @@
     // =========================================================
     // PEDIDOS ONLINE
     // =========================================================
+    function normalizarStatusPedido(status) {
+      const valor = String(status || "").trim().toLowerCase();
+      const equivalencias = {
+        pendente: "aguardando_pagamento",
+        "aguardando pagamento": "aguardando_pagamento",
+        "em preparo": "separando",
+        "concluído": "entregue",
+        concluido: "entregue",
+        cancelada: "cancelado"
+      };
+      return equivalencias[valor] || valor || "aguardando_pagamento";
+    }
+
+    function rotularStatusPedido(status) {
+      const rotulos = {
+        aguardando_pagamento: "Aguardando Pix",
+        pago: "Pagamento confirmado",
+        separando: "Em preparação",
+        "em entrega": "Em entrega",
+        entregue: "Entregue",
+        cancelado: "Cancelado"
+      };
+      return rotulos[status] || status;
+    }
+
     function renderizarTabelaPedidos() {
       if (!tabelaPedidosBody) return;
       const filtro = filtroStatusPedido?.value || "todos";
 
       const filtrados = pedidosCache.filter((p) => {
         if (filtro === "todos") return true;
-        return String(p.status || "Pendente").toLowerCase() === filtro.toLowerCase();
+        return normalizarStatusPedido(p.status) === filtro;
       });
 
       if (filtrados.length === 0) {
@@ -1299,10 +1326,16 @@
             ? listaItens.map((i) => `${i.qtd || i.quantidade || 1}x ${escaparHtml(i.nome)}`).join(", ")
             : escaparHtml(p.descricao || "-");
 
-          const statusAtual = p.status || "Pendente";
+          const statusAtual = normalizarStatusPedido(p.status);
           let badgeClasse = "badge-pendente";
-          if (statusAtual === "Concluído") badgeClasse = "badge-concluido";
-          if (statusAtual === "Cancelado") badgeClasse = "badge-cancelado";
+          if (["pago", "entregue"].includes(statusAtual)) badgeClasse = "badge-concluido";
+          if (statusAtual === "cancelado") badgeClasse = "badge-cancelado";
+          const endereco = p.endereco
+            ? `<br><small style="color:#64748b;">${escaparHtml(p.endereco)}</small>`
+            : "";
+          const previsao = p.previsao_entrega
+            ? `<br><small style="color:#64748b;">${escaparHtml(p.previsao_entrega)}</small>`
+            : "";
 
           return `
             <tr>
@@ -1317,14 +1350,17 @@
               <td>
                 ${escaparHtml(p.forma_pagamento || "-")}<br>
                 <small style="color:#64748b;">${escaparHtml(p.tipo_entrega || "")}</small>
+                ${endereco}${previsao}
               </td>
-              <td><span class="badge ${badgeClasse}">${escaparHtml(statusAtual)}</span></td>
+              <td><span class="badge ${badgeClasse}">${escaparHtml(rotularStatusPedido(statusAtual))}</span></td>
               <td>
                 <select onchange="atualizarStatusPedido(${p.id}, this.value)" style="padding:0.35rem 0.5rem; font-size:0.82rem;">
-                  <option value="Pendente" ${statusAtual === "Pendente" ? "selected" : ""}>Pendente</option>
-                  <option value="Em preparo" ${statusAtual === "Em preparo" ? "selected" : ""}>Em preparo</option>
-                  <option value="Concluído" ${statusAtual === "Concluído" ? "selected" : ""}>Concluído</option>
-                  <option value="Cancelado" ${statusAtual === "Cancelado" ? "selected" : ""}>Cancelado</option>
+                  <option value="aguardando_pagamento" ${statusAtual === "aguardando_pagamento" ? "selected" : ""}>Aguardando Pix</option>
+                  <option value="pago" ${statusAtual === "pago" ? "selected" : ""}>Pagamento confirmado</option>
+                  <option value="separando" ${statusAtual === "separando" ? "selected" : ""}>Em preparação</option>
+                  <option value="em entrega" ${statusAtual === "em entrega" ? "selected" : ""}>Em entrega</option>
+                  <option value="entregue" ${statusAtual === "entregue" ? "selected" : ""}>Entregue</option>
+                  <option value="cancelado" ${statusAtual === "cancelado" ? "selected" : ""}>Cancelado</option>
                 </select>
               </td>
             </tr>
@@ -1379,7 +1415,8 @@
       }
 
       for (const p of pedidosCache) {
-        if (String(p.status || "").toLowerCase() === "cancelado") continue;
+        const statusPedido = normalizarStatusPedido(p.status);
+        if (["aguardando_pagamento", "cancelado"].includes(statusPedido)) continue;
         const dataRef = p.created_at;
         if (mesFiltro && obterAnoMesLocal(dataRef) !== mesFiltro) continue;
 
