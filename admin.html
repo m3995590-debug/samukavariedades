@@ -76,6 +76,18 @@
       margin-bottom: 1.5rem;
     }
 
+    .btn-voltar-login {
+      margin-bottom: 1rem;
+      padding: 0.45rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--bg-header);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     /* Header Painel */
     header {
       background-color: var(--bg-header);
@@ -188,6 +200,33 @@
       font-size: 0.85rem;
       font-weight: 600;
       color: var(--text-main);
+    }
+
+    .campo-senha {
+      position: relative;
+    }
+
+    .campo-senha input {
+      padding-right: 3rem;
+    }
+
+    .btn-mostrar-senha {
+      position: absolute;
+      top: 50%;
+      right: 0.65rem;
+      display: flex;
+      padding: 0.25rem;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transform: translateY(-50%);
+    }
+
+    .btn-mostrar-senha:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+      border-radius: 4px;
     }
 
     input[type="text"],
@@ -520,6 +559,7 @@
   <!-- TELA DE LOGIN -->
   <div id="telaLoginAdmin">
     <div class="card-login">
+      <button type="button" class="btn-voltar-admin btn-voltar-login">Voltar</button>
       <h1>Samuka Variedades</h1>
       <p>Entre com sua conta de administrador</p>
       <form id="formLoginAdmin">
@@ -529,7 +569,16 @@
         </div>
         <div class="campo">
           <label for="adminSenha">Senha</label>
-          <input type="password" id="adminSenha" placeholder="Digite sua senha" autocomplete="current-password" required>
+          <div class="campo-senha">
+            <input type="password" id="adminSenha" placeholder="Digite sua senha" autocomplete="current-password" required>
+            <button type="button" id="btnMostrarSenha" class="btn-mostrar-senha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+                <path id="riscoOlhoSenha" d="m3 3 18 18" hidden></path>
+              </svg>
+            </button>
+          </div>
         </div>
         <button type="submit" id="btnEntrarAdmin" class="btn-primary">Entrar no Painel</button>
         <button type="button" id="btnRecuperarSenhaAdmin" class="btn-recuperar-senha">Esqueci minha senha</button>
@@ -543,6 +592,7 @@
     <header>
       <h1>Painel Administrativo • Samuka Variedades</h1>
       <div class="header-actions">
+        <button type="button" class="btn-header btn-voltar-admin">Voltar</button>
         <button type="button" id="btnAtualizarTudo" class="btn-header">Atualizar</button>
         <button type="button" id="btnSairAdmin" class="btn-header">Sair</button>
       </div>
@@ -817,11 +867,30 @@
     const formLoginAdmin = document.getElementById("formLoginAdmin");
     const adminEmail = document.getElementById("adminEmail");
     const adminSenha = document.getElementById("adminSenha");
+    const btnMostrarSenha = document.getElementById("btnMostrarSenha");
+    const riscoOlhoSenha = document.getElementById("riscoOlhoSenha");
     const btnEntrarAdmin = document.getElementById("btnEntrarAdmin");
     const btnRecuperarSenhaAdmin = document.getElementById("btnRecuperarSenhaAdmin");
     const msgLoginAdmin = document.getElementById("msgLoginAdmin");
     const btnSairAdmin = document.getElementById("btnSairAdmin");
     const btnAtualizarTudo = document.getElementById("btnAtualizarTudo");
+    document.querySelectorAll(".btn-voltar-admin").forEach((botao) => {
+      botao.addEventListener("click", () => {
+        if (window.history.length > 1) {
+          window.history.back();
+          return;
+        }
+        window.location.assign("./index.html");
+      });
+    });
+    btnMostrarSenha?.addEventListener("click", () => {
+      const mostrarSenha = adminSenha.type === "password";
+      adminSenha.type = mostrarSenha ? "text" : "password";
+      btnMostrarSenha.setAttribute("aria-pressed", String(mostrarSenha));
+      btnMostrarSenha.setAttribute("aria-label", mostrarSenha ? "Ocultar senha" : "Mostrar senha");
+      btnMostrarSenha.title = mostrarSenha ? "Ocultar senha" : "Mostrar senha";
+      if (riscoOlhoSenha) riscoOlhoSenha.hidden = mostrarSenha;
+    });
 
     const tabBtns = document.querySelectorAll(".tab-btn");
     const secoes = {

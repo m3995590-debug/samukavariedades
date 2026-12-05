@@ -102,6 +102,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 const listaProdutos = document.getElementById("listaProdutos");
 const campoBusca = document.getElementById("busca");
 const filtroCategoria = document.getElementById("filtroCategoria");
+const btnVoltar = document.getElementById("btnVoltar");
 const btnInicio = document.getElementById("btnInicio");
 
 // Carrinho
@@ -1007,6 +1008,10 @@ function atualizarHeaderUsuario(user) {
 // ==========================================
 // EVENTOS
 // ==========================================
+btnVoltar?.addEventListener("click", () => {
+  window.history.back();
+});
+
 btnInicio?.addEventListener("click", (event) => {
   event.preventDefault();
   window.scrollTo({ top: 0, behavior: "smooth" });
