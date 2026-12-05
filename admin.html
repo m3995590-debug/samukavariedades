@@ -1019,10 +1019,17 @@
       return true;
     }
 
-    function formatarDataHoraBR(isoStr) {
+    function formatarDataHoraBR(isoStr, apenasData = false) {
       if (!isoStr) return "-";
       const d = new Date(isoStr);
       if (Number.isNaN(d.getTime())) return String(isoStr);
+      if (apenasData) {
+        return d.toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric"
+        });
+      }
       return d.toLocaleString("pt-BR", {
         day: "2-digit",
         month: "2-digit",
@@ -1506,6 +1513,7 @@
 
         linhas.push({
           dataIso: dataRef,
+          apenasData: String(v.observacao || "").includes("horário não informado"),
           canal: "Física",
           cliente: String(v.observacao || "").startsWith("Cliente: ")
             ? String(v.observacao).slice("Cliente: ".length)
@@ -1582,7 +1590,7 @@
       tabelaResumoBody.innerHTML = transacoes
         .map((t) => `
           <tr>
-            <td>${formatarDataHoraBR(t.dataIso)}</td>
+            <td>${formatarDataHoraBR(t.dataIso, t.apenasData)}</td>
             <td><span class="badge ${t.canal === "Física" ? "badge-fisica" : "badge-online"}">${t.canal}</span></td>
             <td>${escaparHtml(t.cliente)}</td>
             <td>${escaparHtml(t.detalhes)}</td>
